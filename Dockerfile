@@ -20,7 +20,7 @@ COPY --from=shellcheck /bin/shellcheck /usr/local/bin/shellcheck
 # snapshot. The Docker Official Image builds the GNU release into
 # /usr/local, which the toolchain stage copies. Dependabot bumps this line,
 # majors included.
-FROM gcc:16.2.0@sha256:07280eb2e744f1b7a2d8d4a3894c089ea07266c109758afc388a634bd098e4eb AS gcc
+FROM gcc:16.2.0@sha256:b560ecf8f694944afa8137ba7462a73f75bb799880535fcd7e0dfc890ba8b27a AS gcc
 # The image also builds Go and Fortran, which nothing here uses.
 RUN rm -rf /usr/local/bin/*go* /usr/local/bin/*gfortran* /usr/local/lib/go \
         /usr/local/lib64/libgo* /usr/local/lib64/libgfortran* \
