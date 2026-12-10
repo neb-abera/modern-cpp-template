@@ -36,8 +36,8 @@ RUN rm -rf /usr/local/bin/*go* /usr/local/bin/*gfortran* /usr/local/lib/go \
 # scripts/check-newest-releases.sh fails when a newer release has been out 30
 # days, and --update moves both lines.
 FROM ubuntu:26.10@sha256:262df65c0ec6bf8d9dcc87454f4330a05fae4b97825f45854af3b136666584c2 AS llvm
-ENV LLVM_VERSION=23.1.5
-ENV LLVM_SHA256=c3107384835f788768f614db610e87fba7077f125ca950eb02a78bab0a308065
+ENV LLVM_VERSION=23.1.7
+ENV LLVM_SHA256=bfee2ae6c504a25959214f4af7bfaa7e29b4aaef54f98f59daa3385449c5baf0
 RUN apt-get update && \
     apt-get install -y --no-install-recommends ca-certificates curl zstd && \
     rm -rf /var/lib/apt/lists/*
@@ -61,12 +61,12 @@ RUN curl -fsSL -o /tmp/llvm.tar.zst \
 # records for it. scripts/check-newest-releases.sh fails when a newer release
 # has been out 30 days, and --update moves the pins.
 FROM ubuntu:26.10@sha256:262df65c0ec6bf8d9dcc87454f4330a05fae4b97825f45854af3b136666584c2 AS tools
-ENV CMAKE_VERSION=4.4.5
-ENV CMAKE_SHA256=ed85135c5a5135b45e50423cb406dea04ca3338da0b8ef3c9ede963559680be0
+ENV CMAKE_VERSION=4.5.1
+ENV CMAKE_SHA256=83b71181fb62b4fe8f26067a9321448572e7a43bd04ff6c7f54a24c33698f16d
 ENV CBMC_VERSION=6.11.0
 ENV CBMC_SHA256=b3721aa541038384d7801ea3aeabbcddc3e8845ac8f1cbff637cf8dec7481ac8
-ENV CCACHE_VERSION=4.14.3
-ENV CCACHE_SHA256=c94a5688546883eee4c87764b34fa2eb18a4879421a51589c37538aed6312dfc
+ENV CCACHE_VERSION=4.14.4
+ENV CCACHE_SHA256=dbc51b98cf6813a9c46b410d1859a010043a20e161f762e483079f87af6f34ba
 ENV DOXYGEN_VERSION=1.18.0
 ENV DOXYGEN_SHA256=14fa81bdc34171edb5f1f02b1d60e74802f0439b77fa44e592565d517d72df90
 RUN apt-get update && \
