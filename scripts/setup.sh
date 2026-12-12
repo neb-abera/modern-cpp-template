@@ -204,7 +204,7 @@ STUB
   expect_leftover() {
     local out
     if out=$(leftover_template_names "$1"); then return 1; fi
-    printf '%s\n' "$out" | grep -qF -- "$2"
+    grep -qF -- "$2" <<<"$out"
   }
   # Plant 1: a template name left in a tracked file.
   cp -R "$dir/repo" "$dir/planted"
