@@ -35,7 +35,7 @@ RUN rm -rf /usr/local/bin/*go* /usr/local/bin/*gfortran* /usr/local/lib/go \
 # above, not the older one the cbmc package pulls in.
 # scripts/check-newest-releases.sh fails when a newer release has been out 30
 # days, and --update moves both lines.
-FROM ubuntu:26.10@sha256:262df65c0ec6bf8d9dcc87454f4330a05fae4b97825f45854af3b136666584c2 AS llvm
+FROM ubuntu:26.10@sha256:29ac5e68db830ab61b7d77c1ffdb78c73f0631de88a5d77bf4399868f64f38dd AS llvm
 ENV LLVM_VERSION=23.1.7
 ENV LLVM_SHA256=bfee2ae6c504a25959214f4af7bfaa7e29b4aaef54f98f59daa3385449c5baf0
 RUN apt-get update && \
@@ -60,7 +60,7 @@ RUN curl -fsSL -o /tmp/llvm.tar.zst \
 # project's GitHub release publishes, checked against the SHA-256 GitHub
 # records for it. scripts/check-newest-releases.sh fails when a newer release
 # has been out 30 days, and --update moves the pins.
-FROM ubuntu:26.10@sha256:262df65c0ec6bf8d9dcc87454f4330a05fae4b97825f45854af3b136666584c2 AS tools
+FROM ubuntu:26.10@sha256:29ac5e68db830ab61b7d77c1ffdb78c73f0631de88a5d77bf4399868f64f38dd AS tools
 ENV CMAKE_VERSION=4.5.1
 ENV CMAKE_SHA256=83b71181fb62b4fe8f26067a9321448572e7a43bd04ff6c7f54a24c33698f16d
 ENV CBMC_VERSION=6.11.0
@@ -95,7 +95,7 @@ RUN set -e; \
 # Pinned by digest so every build resolves the same base image; Dependabot's
 # docker ecosystem keeps the digest current. 26.10 is the development
 # release, taken because the full suite is green on it.
-FROM ubuntu:26.10@sha256:262df65c0ec6bf8d9dcc87454f4330a05fae4b97825f45854af3b136666584c2
+FROM ubuntu:26.10@sha256:29ac5e68db830ab61b7d77c1ffdb78c73f0631de88a5d77bf4399868f64f38dd
 
 # Base toolchain: GCC, LLVM, CMake, CBMC, ccache and Doxygen from the stages
 # above. The unit testing frameworks (GoogleTest/Catch2) are fetched by CMake
