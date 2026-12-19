@@ -36,8 +36,8 @@ RUN rm -rf /usr/local/bin/*go* /usr/local/bin/*gfortran* /usr/local/lib/go \
 # scripts/check-newest-releases.sh fails when a newer release has been out 30
 # days, and --update moves both lines.
 FROM ubuntu:27.04@sha256:158da66495647cbf4d8b6d341dcb76e7d85f97baa4e3e86712817d50692d392c AS llvm
-ENV LLVM_VERSION=23.1.7
-ENV LLVM_SHA256=bfee2ae6c504a25959214f4af7bfaa7e29b4aaef54f98f59daa3385449c5baf0
+ENV LLVM_VERSION=23.1.8
+ENV LLVM_SHA256=d14d3b1a4aa77813d489e79ea27c9dd8f9d560f6be416ece307dffaf8e3a4c0b
 RUN apt-get update && \
     apt-get install -y --no-install-recommends ca-certificates curl zstd && \
     rm -rf /var/lib/apt/lists/*
