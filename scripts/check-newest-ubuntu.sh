@@ -102,7 +102,7 @@ expect() { # expect <exit> <text> <label> <case> [env...]
 }
 
 self_test() {
-  local case cur next old recent
+  local case cur next old recent src
   DIR="$(mktemp -d)"
   # shellcheck disable=SC2064 # expand now: the directory name is fixed
   trap "rm -rf '$DIR'" EXIT
@@ -134,12 +134,15 @@ self_test() {
       .github/dependabot.yml > "$DIR/hold/.github/dependabot.yml"
   fi
 
-  expect 0 "" "the real files pass on the newest release" clean META_URL="file://$DIR/same"
-  expect 1 "is behind Ubuntu $next" "a base image a release behind past the grace fails, interim or LTS" clean META_URL="file://$DIR/behind"
-  expect 0 "" "a release inside the grace passes" clean META_URL="file://$DIR/grace"
-  expect 0 "" "a development release newer than every release passes" devel META_URL="file://$DIR/same"
-  expect 1 "holds back an ubuntu release" "an ignore range on ubuntu fails" hold META_URL="file://$DIR/same"
-  expect 2 "an outage, not a pass" "an unreadable index is an outage" clean META_URL="file://$DIR/none"
+  # curl on Git Bash cannot open /tmp/x. It gets the folder's Windows form.
+  src="$DIR"
+  if command -v cygpath > /dev/null 2>&1; then src="/$(cygpath -m "$DIR")"; fi
+  expect 0 "" "the real files pass on the newest release" clean META_URL="file://$src/same"
+  expect 1 "is behind Ubuntu $next" "a base image a release behind past the grace fails, interim or LTS" clean META_URL="file://$src/behind"
+  expect 0 "" "a release inside the grace passes" clean META_URL="file://$src/grace"
+  expect 0 "" "a development release newer than every release passes" devel META_URL="file://$src/same"
+  expect 1 "holds back an ubuntu release" "an ignore range on ubuntu fails" hold META_URL="file://$src/same"
+  expect 2 "an outage, not a pass" "an unreadable index is an outage" clean META_URL="file://$src/none"
   if [ "$SELF_TEST_FAILED" -eq 0 ]; then
     echo "self-test: every planted defect was caught; the real files pass"
   fi

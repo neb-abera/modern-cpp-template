@@ -184,7 +184,7 @@ expect() { # expect <exit> <text> <label> <mode> [env...]
 }
 
 self_test() {
-  local name repo tag file cur next old recent sha commit set ctag ntag kind want
+  local name repo tag file cur next old recent sha commit set ctag ntag kind want src
   DIR="$(mktemp -d)"
   # shellcheck disable=SC2064 # expand now: the directory name is fixed
   trap "rm -rf '$DIR'" EXIT
@@ -232,16 +232,19 @@ self_test() {
     echo "$name $cur $next $(integrity "$file")" >> "$DIR/versions"
   done <<< "$TOOLS"
 
-  expect 0 "" "the real Dockerfile passes on the newest releases" check RELEASES_DIR="$DIR/same"
+  # curl on Git Bash cannot open /tmp/x. It gets the folder's Windows form.
+  src="$DIR"
+  if command -v cygpath > /dev/null 2>&1; then src="/$(cygpath -m "$DIR")"; fi
+  expect 0 "" "the real Dockerfile passes on the newest releases" check RELEASES_DIR="$src/same"
   while read -r name cur next kind; do
-    expect 1 "$name $cur is behind $name $next" "$name a major behind past the grace fails" check RELEASES_DIR="$DIR/behind"
+    expect 1 "$name $cur is behind $name $next" "$name a major behind past the grace fails" check RELEASES_DIR="$src/behind"
   done < "$DIR/versions"
-  expect 0 "" "a release inside the grace passes" check RELEASES_DIR="$DIR/grace"
-  expect 0 "" "a newer prerelease is not a release" check RELEASES_DIR="$DIR/pre"
-  expect 0 "" "a newer release without the file cannot be taken" check RELEASES_DIR="$DIR/noasset"
-  expect 2 "an outage, not a pass" "a listing with no release is an outage" check RELEASES_DIR="$DIR/empty"
-  expect 2 "an outage, not a pass" "an unreadable listing is an outage" check RELEASES_DIR="$DIR/none"
-  expect 0 "" "--update moves the pins" update RELEASES_DIR="$DIR/behind"
+  expect 0 "" "a release inside the grace passes" check RELEASES_DIR="$src/grace"
+  expect 0 "" "a newer prerelease is not a release" check RELEASES_DIR="$src/pre"
+  expect 0 "" "a newer release without the file cannot be taken" check RELEASES_DIR="$src/noasset"
+  expect 2 "an outage, not a pass" "a listing with no release is an outage" check RELEASES_DIR="$src/empty"
+  expect 2 "an outage, not a pass" "an unreadable listing is an outage" check RELEASES_DIR="$src/none"
+  expect 0 "" "--update moves the pins" update RELEASES_DIR="$src/behind"
   while read -r name cur next kind; do
     if [ "$kind" = COMMIT ]; then want="$commit"; else want="$sha"; fi
     if grep -qx "ENV ${name}_VERSION=$next" "$DIR/repo/Dockerfile" && grep -qx "ENV ${name}_${kind}=$want" "$DIR/repo/Dockerfile"; then
@@ -251,14 +254,14 @@ self_test() {
       SELF_TEST_FAILED=1
     fi
   done < "$DIR/versions"
-  expect 0 "" "the updated Dockerfile passes" check RELEASES_DIR="$DIR/behind"
+  expect 0 "" "the updated Dockerfile passes" check RELEASES_DIR="$src/behind"
   sed -i '/^ENV LLVM_SHA256=/d' "$DIR/repo/Dockerfile"
-  expect 1 "no 'ENV LLVM_VERSION=' and 'ENV LLVM_SHA256=' pair" "a missing SHA-256 pin fails" check RELEASES_DIR="$DIR/behind"
+  expect 1 "no 'ENV LLVM_VERSION=' and 'ENV LLVM_SHA256=' pair" "a missing SHA-256 pin fails" check RELEASES_DIR="$src/behind"
   sed -i '/^ENV VCPKG_COMMIT=/d' "$DIR/repo/Dockerfile"
-  expect 1 "no 'ENV VCPKG_VERSION=' and 'ENV VCPKG_COMMIT=' pair" "a missing commit pin fails" check RELEASES_DIR="$DIR/behind"
+  expect 1 "no 'ENV VCPKG_VERSION=' and 'ENV VCPKG_COMMIT=' pair" "a missing commit pin fails" check RELEASES_DIR="$src/behind"
   rm "$DIR/behind/VCPKG-commit-$(tag_for '{v}' "$(awk '$1 == "VCPKG" {print $3}' "$DIR/versions")")"
   cp Dockerfile "$DIR/repo/Dockerfile"
-  expect 2 "an outage, not a pass" "a release tag with no readable commit is an outage" check RELEASES_DIR="$DIR/behind"
+  expect 2 "an outage, not a pass" "a release tag with no readable commit is an outage" check RELEASES_DIR="$src/behind"
   if [ "$SELF_TEST_FAILED" -eq 0 ]; then
     echo "self-test: every planted defect was caught; the real Dockerfile passes"
   fi

@@ -29,15 +29,14 @@
 # must pass.
 
 set -euo pipefail
-# Git Bash would rewrite the container paths below. See check-container-paths.sh.
-export MSYS_NO_PATHCONV=1
-# With the rewrite off, Docker, git, and curl cannot open a Git Bash path
-# such as /tmp/x. Temporary files get the Windows form of the path here.
-# Only Git Bash has cygpath.
-if command -v cygpath > /dev/null; then
-  TMPDIR="$(cygpath -m "${TMPDIR:-/tmp}")"
-  export TMPDIR
-fi
+# Git Bash would rewrite the container paths below. The setting goes on the
+# docker command alone. See check-container-paths.sh.
+docker() { MSYS_NO_PATHCONV=1 command docker "$@"; }
+# Git Bash names a temporary folder /tmp/x, which Docker reads as a path
+# inside its own machine. Docker gets the Windows form of a folder it mounts.
+host_path() {
+  if command -v cygpath > /dev/null 2>&1; then cygpath -m "$1"; else printf '%s\n' "$1"; fi
+}
 cd "$(dirname "$0")/.."
 
 IMAGE="$(basename "$PWD" | tr '[:upper:]' '[:lower:]')-lint:latest"
@@ -48,7 +47,7 @@ docker build -q --target lint -t "$IMAGE" . > /dev/null
 lint() {
   local status=0
   "$1/scripts/check-concurrency.sh" > /dev/null || status=1
-  docker run --rm --user "$(id -u):$(id -g)" -v "$1":/repo:ro -w /repo \
+  docker run --rm --user "$(id -u):$(id -g)" -v "$(host_path "$1")":/repo:ro -w /repo \
     --entrypoint sh "$IMAGE" -c 'actionlint -color && shellcheck scripts/*.sh' || status=1
   return "$status"
 }
