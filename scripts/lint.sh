@@ -16,6 +16,8 @@
 # scripts/check-newest-releases.sh: every release file the Dockerfile
 # downloads, which Dependabot cannot see, is the newest release. And
 # scripts/check-version.sh: CMakeLists.txt carries the only version.
+# And scripts/check-container-paths.sh: Git Bash on Windows leaves every
+# container path alone.
 #
 # check-concurrency.sh says why: a push run keyed by branch or set to cancel
 # is lost when merges land minutes apart.
@@ -27,6 +29,15 @@
 # must pass.
 
 set -euo pipefail
+# Git Bash would rewrite the container paths below. See check-container-paths.sh.
+export MSYS_NO_PATHCONV=1
+# With the rewrite off, Docker, git, and curl cannot open a Git Bash path
+# such as /tmp/x. Temporary files get the Windows form of the path here.
+# Only Git Bash has cygpath.
+if command -v cygpath > /dev/null; then
+  TMPDIR="$(cygpath -m "${TMPDIR:-/tmp}")"
+  export TMPDIR
+fi
 cd "$(dirname "$0")/.."
 
 IMAGE="$(basename "$PWD" | tr '[:upper:]' '[:lower:]')-lint:latest"
@@ -103,12 +114,14 @@ YAML
 if [ "${1:-}" = --self-test ]; then
   self_test
   ./scripts/check-concurrency.sh --self-test
+  ./scripts/check-container-paths.sh --self-test
   ./scripts/check-newest-ubuntu.sh --self-test
   ./scripts/check-newest-releases.sh --self-test
   ./scripts/check-version.sh --self-test
 else
   lint "$PWD"
   echo "actionlint and shellcheck pass"
+  ./scripts/check-container-paths.sh
   ./scripts/check-version.sh
   ./scripts/check-newest-ubuntu.sh
   ./scripts/check-newest-releases.sh

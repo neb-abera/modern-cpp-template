@@ -65,6 +65,12 @@ verify: ## run the full verification suite with a pass/fail tally
 verify-docker: ## run the full verification suite inside the Docker toolchain image
 	./scripts/verify-docker.sh
 
+# Git Bash on Windows rewrites an argument that starts with a slash, so
+# `docker run -w /work` reaches Docker as "C:/Program Files/Git/work". This
+# turns the rewrite off for this recipe. No other recipe gets it: with the
+# rewrite off, git and curl cannot open a Git Bash path such as /tmp/x.
+# Linux and macOS ignore it. scripts/check-container-paths.sh holds it.
+shell: export MSYS_NO_PATHCONV := 1
 shell: ## open a development shell inside the Docker toolchain image
 	docker build -t $(IMAGE):latest .
 	docker rm -f $(IMAGE)-dev 2>/dev/null || true
@@ -91,7 +97,7 @@ format: ## format the project sources
 	cmake --preset release
 	cmake --build --preset release --target clang-format
 
-lint: ## actionlint and shellcheck from the Dockerfile's lint stage, self-test first
+lint: ## actionlint and shellcheck from the Dockerfile's lint stage, container paths, self-test first
 	./scripts/lint.sh --self-test
 	./scripts/lint.sh
 

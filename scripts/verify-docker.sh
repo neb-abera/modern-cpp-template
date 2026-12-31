@@ -9,6 +9,8 @@
 # root-owned build artifacts are left behind.
 
 set -eu
+# Git Bash would rewrite the container paths below. See check-container-paths.sh.
+export MSYS_NO_PATHCONV=1
 
 cd "$(dirname "$0")/.."
 
@@ -39,10 +41,14 @@ docker rm -f "$CONTAINER" 2> /dev/null || true
 # GITHUB_REPOSITORY: check-template-parity.sh asks git for this repository's
 # name. In a worktree .git is a file naming a host path the container does
 # not have, so git fails there and the name is passed in from the host.
+#
+# The Docker client opens the seccomp profile itself, so on Git Bash it
+# needs the Windows form of the path. Only Git Bash has pwd -W.
+HERE="$(pwd -W 2> /dev/null || pwd)"
 REPO_SLUG=$(git remote get-url origin 2> /dev/null \
   | sed -E 's#^(https://github\.com/|git@github\.com:)##; s#\.git$##' || true)
 docker run --rm --name "$CONTAINER" -v "$PWD":/src:ro -e GITHUB_REPOSITORY="$REPO_SLUG" \
-  --security-opt seccomp="$PWD/scripts/tsan-seccomp.json" "$IMAGE" bash -c '
+  --security-opt seccomp="$HERE/scripts/tsan-seccomp.json" "$IMAGE" bash -c '
   set -eu
   cp -r /src "$HOME/project"
   cd "$HOME/project"
