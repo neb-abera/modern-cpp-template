@@ -18,7 +18,8 @@
 #      Allow auto-merge
 #   3. enables branch protection on the default branch requiring the gating
 #      CI checks (every job that runs on pull requests in ci.yml, codeql.yml
-#      and security-scan.yml, the portability legs included)
+#      and security-scan.yml, the portability legs included). A branch does
+#      not have to be up to date to merge
 #
 # Requirements: git, perl, and the GitHub CLI (`gh`, https://cli.github.com)
 # authenticated as an admin of the repository. Safe to re-run: every step is
@@ -193,7 +194,7 @@ STUB
     grep -q "Rename project after repository (fake_widget)" \
       <(git --git-dir="$dir/origin.git" log -1 --format=%s main)
   for want in allow_update_branch=true allow_auto_merge=true delete_branch_on_merge=true \
-      '"strict": true' '"analyze (c-cpp)"' '"analyze (actions)"'; do
+      '"strict": false' '"analyze (c-cpp)"' '"analyze (actions)"'; do
     check "gh was asked for $want" grep -qF -- "$want" "$dir/gh.log"
   done
   check "a second run changes nothing" run_setup
@@ -304,11 +305,8 @@ done_ "Dependabot alerts"
 # Merged PR branches delete themselves; without this every merged PR leaves
 # a dead branch behind, and the branch list turns to noise within a few
 # dozen PRs.
-# Update branch and Allow auto-merge: the protection below is strict, so a
-# pull request behind the default branch cannot merge until it is updated.
-# Without the button a Dependabot PR that falls behind never becomes
-# mergeable, and without auto-merge dependabot-automerge.yml has nothing to
-# arm.
+# Update branch puts the button on a pull request that is behind. Without
+# auto-merge, dependabot-automerge.yml has nothing to arm.
 gh api -X PATCH "repos/$owner_repo" \
   -F delete_branch_on_merge=true \
   -F allow_update_branch=true \
@@ -324,6 +322,10 @@ done_ "merged PR branches are deleted automatically; Update branch and auto-merg
 #    scripts/check-required-contexts.sh fails when it and the workflows
 #    disagree, so it runs first.
 #
+#    "strict" is off: a branch does not have to be up to date to merge. With it
+#    on, each merge leaves the other open pull requests behind, and an armed
+#    auto-merge waits until someone updates the branch.
+#
 
 step "Enabling branch protection on $default_branch"
 ./scripts/check-required-contexts.sh > /dev/null
@@ -331,7 +333,7 @@ contexts=$(./scripts/check-required-contexts.sh --json)
 gh api -X PUT "repos/$owner_repo/branches/$default_branch/protection" --input - > /dev/null <<JSON
 {
   "required_status_checks": {
-    "strict": true,
+    "strict": false,
     "contexts": $contexts
   },
   "enforce_admins": true,
@@ -341,7 +343,7 @@ gh api -X PUT "repos/$owner_repo/branches/$default_branch/protection" --input - 
   "allow_deletions": false
 }
 JSON
-done_ "gating CI checks required, strict, enforced for admins"
+done_ "gating CI checks required, enforced for admins"
 
 #
 # 4. Commit signing — require Verified commits, but only when this machine
