@@ -67,8 +67,8 @@ bytes bought. Never raise it to get to green.
 ## Review and merging
 
 Pull requests target the default branch, which is protected. All required
-CI checks must pass and the branch must be up to date. Small, well-described
-changes go fastest.
+CI checks must pass. The branch does not have to be up to date. Small,
+well-described changes go fastest.
 
 ## Licensing
 
